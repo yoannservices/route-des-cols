@@ -1171,27 +1171,28 @@ const bikeState=newState();
 const $=id=>document.getElementById(id);
 function buildMenu(){
   const maxhp=Math.max(...BIKES.map(b=>b.hp));
-  $('bikes').innerHTML=BIKES.map((b,i)=>'<button class="card'+(i===sel?' on':'')+'" data-i="'+i+'"><div class="n">'+b.name+'</div><div class="e">'+b.eng+(b.note?' · '+b.note:'')+'</div><div class="hp">'+b.hp+'<small>ch</small></div><div class="bar"><i style="width:'+(b.hp/maxhp*100)+'%"></i></div><div class="s"><span>'+b.kg+' kg</span><span>vmax sim. '+b.vtop+' km/h</span></div></button>').join('');
+  $('bikes').innerHTML=BIKES.map((b,i)=>'<tr class="moto'+(i===sel?' on':'')+'" data-i="'+i+'" tabindex="0"><th scope="row">'+b.name+'<small>'+b.eng+(b.note?' · '+b.note:'')+'</small></th><td>'+b.hp+' ch</td><td>'+b.kg+' kg</td><td>'+b.vtop+' km/h</td></tr>').join('');
   const opts=(id,arr,cur,cb)=>{const el=$(id);el.innerHTML=arr.map(a=>'<button data-v="'+a[0]+'" class="'+(a[0]===cur?'on':'')+'">'+a[1]+'</button>').join('');
     el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cb(b.dataset.v);[...el.children].forEach(c=>c.classList.toggle('on',c===b))}};
   opts('optMode',[['mountain','Col de montagne'],['open','Route ouverte']],selMode,v=>selMode=v);
   opts('optTime',[['day','Plein jour'],['dusk','Coucher de soleil']],selTime,v=>selTime=v);
   opts('optAid',[['1','Aides activées'],['0','Sans aides (pilote)']],'1',v=>aids=v==='1');
 }
-$('bikes').onclick=e=>{const c=e.target.closest('.card');if(!c)return;sel=+c.dataset.i;[...$('bikes').children].forEach((x,i)=>x.classList.toggle('on',i===sel))};
-function openMenu(){playing=false;document.body.classList.add('menu');$('menu').style.display='block';$('go').textContent='Reprendre / appliquer'}
+$('bikes').onclick=e=>{const c=e.target.closest('tr.moto');if(!c)return;sel=+c.dataset.i;[...$('bikes').children].forEach((x,i)=>x.classList.toggle('on',i===sel))};
+$('bikes').onkeydown=e=>{if(e.key==='Enter'&&e.target.closest('tr.moto'))e.target.closest('tr.moto').click()};
+function openMenu(){playing=false;document.body.classList.add('menu');$('menu').style.display='block';pile.length=0;pile.push('pause');rendre()}
 function msg(t,ms){const m=$('msg');m.textContent=t;m.classList.add('show');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('show'),ms||1600)}
 let curMode=null;
 function startRun(){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   const needWorld=curMode!==selMode;
   $('menu').style.display='none';document.body.classList.remove('menu');loading=true;
-  if(needWorld){resetWorldMeshes();initWorld(selMode);curMode=selMode;}
+  if(needWorld){resetWorldMeshes();initWorld(selMode);curMode=selMode;dessinerProfil();}
   applyLight(selTime);
   selectBikeModel(sel);
   placeOnRoad(bikeState,40);bikeState.y=RY[bikeState.idx];
   setCam(camMode);
-  $('info').innerHTML='<b>'+BIKES[sel].name+'</b><br>'+BIKES[sel].hp+' ch · '+BIKES[sel].kg+' kg';
+  $('info').textContent=BIKES[sel].name+' · '+BIKES[sel].hp+' ch · '+BIKES[sel].kg+' kg';
   msg('Chargement du décor…',60000);
   const wait=()=>{
     updateChunks(bikeState.x,bikeState.z,Math.sin(bikeState.psi),Math.cos(bikeState.psi));updateRoad(bikeState.idx);
@@ -1292,7 +1293,8 @@ function frame(now){
     // HUD
     $('spd').textContent=Math.round(st.v*3.6);
     $('gear').textContent=st.v<1&&st.rpm<2000?'N':st.gear;
-    $('rpmf').style.width=clamp(st.rpm/bk.red*100,0,100)+'%';
+    $('rpmf').style.setProperty('--p',clamp(st.rpm/bk.red*100,0,100).toFixed(1));
+    $('km').textContent=(st.s/1000).toFixed(1).replace('.',',');$('alt').textContent=Math.round(st.y);
     $('rpmt').textContent=Math.round(st.rpm/10)*10+' tr/min';
     updateAudio(st,bk,readInput().thr);
   }else if(!loading&&bikeObj){
@@ -1307,11 +1309,69 @@ function frame(now){
   }
   renderer.render(scene,camera);
 }
+/* ===== Fond de carte et profil : courbes de niveau au trait, profil = altitude réelle de la route ===== */
+function dessinerCarte(){
+  let d='';
+  for(const [cx,cy,k,ph] of [[.72,.34,1,0],[.26,.66,.8,1.3],[.9,.8,.6,2.1]])for(let r=24;r<=440;r+=24){
+    let p='';for(let t=0;t<=72;t++){const a=t/72*TAU;const w=1+.16*Math.sin(3*a+ph)+.1*Math.sin(5*a+2*ph)+.06*Math.sin(8*a+r*.03);const rr=r*k*w;
+      p+=(t?'L':'M')+(cx*1600+Math.cos(a)*rr*1.5).toFixed(1)+' '+(cy*900+Math.sin(a)*rr).toFixed(1)}
+    d+=p+'Z';
+  }
+  $('carte').innerHTML='<path d="'+d+'"/>';
+}
+function dessinerProfil(){
+  // premier cycle de la route (un col : montée puis descente, ~14 km), moyenne glissante d'environ 1 km pour effacer les ondulations
+  const pas=35,fen=7,brut=[];for(let i=0;i<=6912&&i<NS;i+=pas)brut.push(RY[i]);
+  const v=brut.map((_,k)=>{let s=0,n=0;for(let j=k-fen;j<=k+fen;j++)if(j>=0&&j<brut.length){s+=brut[j];n++}return s/n});
+  const lo=Math.min(...v),hi=Math.max(...v),W=1000,H=160,m=10;
+  const X=k=>m+k*(W-2*m)/(v.length-1),Y=h=>H-m-(h-lo)/((hi-lo)||1)*(H-2*m);
+  $('profil').innerHTML='<path class="axe" d="M0 '+(H-m)+' H'+W+'"/><path class="courbe" d="'+v.map((h,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(h).toFixed(1)).join('')+'"/>';
+  $('alt-min').textContent=Math.round(lo)+' m';$('alt-max').textContent=Math.round(hi)+' m';
+}
+/* ===== Ecrans du menu : accueil, bornes, pause, reglages, commandes ===== */
+const pile=['home'];
+const ecran=()=>pile[pile.length-1];
+function rendre(){
+  for(const s of document.querySelectorAll('#menu .scr'))s.hidden=s.id!=='s-'+ecran();
+  document.getElementById('menu').classList.toggle('accueil',ecran()==='home');
+  document.body.classList.toggle('accueil',ecran()==='home'); // la barre du site ne reste visible que sur l'accueil
+  if(ecran()==='settings')syncReglages();
+  document.querySelector('#menu .scr:not([hidden]) button')?.focus({preventScroll:true});
+}
+function aller(n){if(n==='retour'){if(pile.length>1)pile.pop()}else pile.push(n);rendre()}
+function reprendre(){ // retour en course sans recharger le décor ni replacer la moto
+  if(!bikeObj||loading)return;
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  $('menu').style.display='none';document.body.classList.remove('menu');playing=true;last=performance.now();msg('Gaz !',900);
+}
+document.querySelectorAll('#menu [data-go]').forEach(b=>b.onclick=()=>aller(b.dataset.go));
+document.querySelectorAll('#menu [data-back]').forEach(b=>b.onclick=()=>aller('retour'));
+$('resume').onclick=reprendre;
+$('reset').onclick=()=>{if(bikeObj){resetOnRoad();reprendre()}};
+$('pause-btn').onclick=()=>{if(playing)openMenu()};
+$('snd').onclick=()=>{toggleMute();syncReglages()};
+// Réglages : écrit dans Q (assets/quality.js), comme les autres jeux du site
+let QM=null;
+import(new URL('../../assets/quality.js',location.href).href).then(m=>{QM=m;syncReglages()});
+function syncReglages(){
+  if(!QM)return;const Q=QM.Q;
+  const val={mode:Q.mode,shadows:+Q.shadows,dist:Q.dist,small:+Q.small,fps30:+Q.fps30,guide:Q.guide};
+  for(const g of document.querySelectorAll('#s-settings [data-q]')){const k=g.dataset.q;for(const b of g.children)b.classList.toggle('on',String(b.dataset.v)===String(val[k]))}
+  $('snd').textContent=muted?'Son coupé':'Son activé';
+}
+for(const g of document.querySelectorAll('#s-settings [data-q]'))g.onclick=e=>{
+  const b=e.target.closest('button');if(!b||!QM)return;
+  const k=g.dataset.q,v=b.dataset.v,Q=QM.Q;
+  Q[k]=(k==='shadows'||k==='small')?v==='1':k==='fps30'?v==='1':v;
+  QM.save();dispatchEvent(new CustomEvent('gamesettings',{detail:{...Q}}));syncReglages();
+};
+
 // demarrage : monde par defaut visible derriere le menu
-document.body.classList.add('menu');buildMenu();resize();
-initWorld('mountain');curMode='mountain';applyLight('day');selectBikeModel(0);
+document.body.classList.add('menu');buildMenu();resize();rendre();
+initWorld('mountain');curMode='mountain';applyLight('day');selectBikeModel(0);dessinerCarte();dessinerProfil();
 placeOnRoad(bikeState,40);bikeState.y=RY[bikeState.idx];
 updateChunks(bikeState.x,bikeState.z,0,1);updateRoad(bikeState.idx);
-window.__sim={orb,bikeState,stepPhysics,placeOnRoad,get playing(){return playing},startRun,chunks,BIKES,setCam,scene,camera};
+window.__sim={orb,bikeState,stepPhysics,placeOnRoad,get playing(){return playing},startRun,chunks,BIKES,setCam,scene,camera,
+  menu(n){if(n==='pause'){openMenu();return}document.body.classList.add('menu');$('menu').style.display='block';pile.length=0;pile.push('home');if(n!=='home')pile.push(n);rendre()}};
 requestAnimationFrame(frame);
 window.GameLoader.ready();

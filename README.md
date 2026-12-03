@@ -2,7 +2,7 @@
 
 Simulateur de moto 3D sur route de col, jouable dans le navigateur. (Ancien nom : Moto Rider, puis Simu Moto.)
 
-**▶ Démo en ligne : [https://yoannservices.github.io/moto-rider/](https://yoannservices.github.io/moto-rider/)**
+**▶ Démo en ligne : [https://yoannservices.github.io/route-des-cols/](https://yoannservices.github.io/route-des-cols/)**
 
 ## Fonctionnalités
 
@@ -31,7 +31,7 @@ Aucune installation : ouvrez `index.html` dans un navigateur, ou servez le dossi
 npx --yes http-server . -p 5180 -c-1 -o
 ```
 
-puis http://localhost:5180/loisirs/moto-rider/
+puis http://localhost:5180/loisirs/route-des-cols/
 
 ## Structure
 

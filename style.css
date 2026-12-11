@@ -153,3 +153,7 @@ html.ui-mini body:not(.accueil) .ui-bar{opacity:0;pointer-events:none;visibility
 .bloc{background:rgba(20,17,16,.78);border-color:transparent;border-radius:10px}
 .piste{background:rgba(236,229,216,.14)}.tableau tr:hover{background:rgba(236,229,216,.05)}
 html.ui-mini .ui-btn:hover{background:rgba(236,229,216,.08)}
+
+/* ---------- 2026-12-11 : affichage en jeu allégé ---------- */
+#bot>*:last-child{display:none!important}
+#pause-btn{background:rgba(10,12,16,.55)!important;border-color:transparent!important;box-shadow:none!important;border-radius:12px}

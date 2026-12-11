@@ -1,4 +1,4 @@
-# Route des Cols
+# Moto sur route – Route des Cols
 
 Simulateur de moto 3D sur route de col, jouable dans le navigateur. (Ancien nom : Moto Rider, puis Simu Moto.)
 
@@ -31,7 +31,7 @@ Aucune installation : ouvrez `index.html` dans un navigateur, ou servez le dossi
 npx --yes http-server . -p 5180 -c-1 -o
 ```
 
-puis http://localhost:5180/loisirs/route-des-cols/
+puis http://localhost:5180/loisirs/moto-route-des-cols/
 
 ## Structure
 
@@ -62,3 +62,7 @@ Résumé de ce que fait le code, tenu à jour à chaque modification : le lire s
 ## Crédits des modèles 3D
 
 Véhicules réels sous licence CC-BY (Sketchfab) : auteurs et licences dans `assets/models/CREDITS.md`.
+
+
+## Interface (2026-12-11)
+Thème sombre et calme (bloc daté à la fin de `style.css`).

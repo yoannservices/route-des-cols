@@ -146,3 +146,10 @@ html.ui-mini body:not(.accueil) .ui-bar{opacity:0;pointer-events:none;visibility
   #hint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* ---------- 2026-12-11 : sombre, calme, élégant ---------- */
+:root{color-scheme:dark;--papier:#141110;--feuille:#1d1917;--encre:#ece5d8;--gris:#9d9488;--trait:rgba(236,229,216,.14);--route:#c9876a;--f-titre:'Marcellus',Georgia,serif}
+.bouton{border-radius:999px}.bouton:hover{background:#2a2421}.bouton.principal:hover{background:#fff}
+.bloc{background:rgba(20,17,16,.78);border-color:transparent;border-radius:10px}
+.piste{background:rgba(236,229,216,.14)}.tableau tr:hover{background:rgba(236,229,216,.05)}
+html.ui-mini .ui-btn:hover{background:rgba(236,229,216,.08)}
